@@ -1,0 +1,88 @@
+name: release
+
+# Push a tag such as v0.1.0 (node scripts/release.mjs 0.1.0 --push) to publish a release.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Bangun dan terbitkan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          check-latest: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Versi dari tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          package="$(node -p "require('./package.json').version")"
+          if [ "$package" != "$version" ]; then
+            echo "Tag $GITHUB_REF_NAME tidak sama dengan versi package.json ($package)"; exit 1
+          fi
+          if ! awk -v h="## [$version]" -v g="## $version" '$0 == h || index($0, h " ") == 1 || $0 == g || index($0, g " ") == 1 { found = 1 } END { exit !found }' CHANGELOG.md; then
+            echo "CHANGELOG.md harus memiliki judul \"## [$version]\" atau \"## $version\""; exit 1
+          fi
+
+      - run: npm --prefix web ci
+      - name: Uji sebelum dirilis
+        run: |
+          npm --prefix web run build
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Bangun semua platform
+        env:
+          OCBT_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          node scripts/build.mjs --all
+          node scripts/package.mjs
+
+      - name: Catatan rilis
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v h="## [$VERSION]" -v g="## $VERSION" '
+            $0 == h || index($0, h " ") == 1 || $0 == g || index($0, g " ") == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          {
+            echo
+            echo "## Pemasangan"
+            echo
+            echo '**macOS / Linux**'
+            echo '```sh'
+            echo "curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/install.sh | sh"
+            echo '```'
+            echo
+            echo '**Windows (PowerShell)**'
+            echo '```powershell'
+            echo "irm https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/install.ps1 | iex"
+            echo '```'
+            echo
+            echo 'Atau unduh paket sesuai sistem operasi di bawah, ekstrak, lalu jalankan `ocbt`. Periksa unduhan dengan `SHA256SUMS`.'
+          } >> release-notes.md
+
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" bin/release/* \
+            --title "OCBT Community ${GITHUB_REF_NAME#v}" \
+            --notes-file release-notes.md $prerelease

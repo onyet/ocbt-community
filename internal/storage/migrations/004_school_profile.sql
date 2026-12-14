@@ -1,0 +1,5 @@
+ALTER TABLE organizations ADD COLUMN address TEXT NOT NULL DEFAULT '';
+ALTER TABLE organizations ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE organizations ADD COLUMN email TEXT NOT NULL DEFAULT '';
+ALTER TABLE organizations ADD COLUMN principal_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE organizations ADD COLUMN updated_at TEXT NOT NULL DEFAULT '';

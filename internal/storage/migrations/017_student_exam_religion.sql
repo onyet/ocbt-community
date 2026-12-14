@@ -1,0 +1,2 @@
+ALTER TABLE students ADD COLUMN religion TEXT NOT NULL DEFAULT '';
+ALTER TABLE exams ADD COLUMN religion_filter TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,1 @@
+ALTER TABLE exams ADD COLUMN passing_score REAL NOT NULL DEFAULT 0 CHECK(passing_score BETWEEN 0 AND 100);

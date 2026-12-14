@@ -1,0 +1,23 @@
+[Unit]
+Description=OCBT Community Server
+After=network.target
+
+[Service]
+Type=simple
+# Create a dedicated user and install the binary at this path before enabling.
+User=ocbt
+Group=ocbt
+StateDirectory=ocbt
+StateDirectoryMode=0700
+ExecStart=/usr/local/bin/ocbt serve --host 0.0.0.0 --port 8080 --data-dir /var/lib/ocbt
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

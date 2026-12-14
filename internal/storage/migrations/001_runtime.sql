@@ -1,0 +1,6 @@
+CREATE TABLE runtime_config (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  host TEXT NOT NULL,
+  port INTEGER NOT NULL CHECK(port BETWEEN 1024 AND 65535)
+);
+INSERT INTO runtime_config VALUES (1, '0.0.0.0', 8080);
